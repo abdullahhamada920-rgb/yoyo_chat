@@ -65,3 +65,19 @@ body{background:#f8f3f3;color:#023b67}
   .sidebar{width:100%;max-height:46dvh;border-left:none;border-bottom:1px solid #ddd}
   .main{min-height:0}
 }
+
+.profile-page{padding:35px 15px 60px}
+.profile-card{background:#fff;width:420px;max-width:94%;margin:auto;padding:32px 24px;border-radius:24px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.1)}
+.big-avatar{width:132px;height:132px;border-radius:50%;object-fit:cover;background:#fff;border:4px solid #e6f4f3}
+.profile-card h1{font-size:38px;margin-top:12px;line-height:1.2}
+#myHandle{direction:ltr;color:#0e7c86;font-weight:900;font-size:20px;margin-bottom:20px}
+.profile-card #qr{width:180px;height:180px;margin:0 auto 14px}
+.qr-note{color:#777;margin-bottom:18px}
+.profile-btn{display:block;width:100%;margin-top:12px;text-align:center}
+.person small{direction:ltr;display:inline-block}
+@media(max-width:800px){
+  .anchors{gap:2px}
+  .anchors a{font-size:13px;padding:6px 7px}
+  .anchors .sign{padding:7px 9px}
+  .sidebar{max-height:38dvh}
+}

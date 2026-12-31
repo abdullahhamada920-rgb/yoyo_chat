@@ -52,23 +52,23 @@ if(loginForm){
  };
 }
 
-const form=document.getElementById('form');
-if(form){
+// Profile page only
+async function loadMe(){
+ const {user}=await api('/api/me');
+ document.getElementById('myName').textContent=user.name||user.username;
+ document.getElementById('myHandle').textContent=user.handle;
+ document.getElementById('myAvatar').src=user.avatar||'yoyo.png';
+ const qr=document.getElementById('qr');
+ qr.innerHTML='';
+ new QRCode(qr,{text:location.origin+'/login.html?add='+encodeURIComponent(user.username),width:150,height:150,colorDark:'#023b67',colorLight:'#ffffff'});
+}
+const avatarInput=document.getElementById('avatarInput');
+if(document.getElementById('qr')){
  if(!token())location.href='login.html';
- const input=document.getElementById('input'),messages=document.getElementById('messages');
- const me=JSON.parse(localStorage.getItem('yoyo_user')||'{}');
- let currentUser=null;
- const person=u=>`<div class="person"><img src="${esc(u.avatar||'yoyo.png')}"><div><b>${esc(u.name||u.username)}</b><br><small>@yoyo_${esc(u.username)} ${u.is_online?'🟢':''}</small></div>`;
- async function loadMe(){
-  const {user}=await api('/api/me');
-  document.getElementById('myName').textContent=user.name||user.username;
-  document.getElementById('myHandle').textContent=user.handle;
-  document.getElementById('myAvatar').src=user.avatar||'yoyo.png';
-  const qr=document.getElementById('qr');
-  qr.innerHTML='';
-  new QRCode(qr,{text:location.origin+'/login.html?add='+encodeURIComponent(user.username),width:150,height:150,colorDark:'#023b67',colorLight:'#ffffff'});
- }
- document.getElementById('avatarInput').onchange=e=>{
+ else loadMe().catch(err=>alert(err.message));
+}
+if(avatarInput){
+ avatarInput.onchange=e=>{
   const file=e.target.files[0];
   if(!file)return;
   const img=new Image();
@@ -90,6 +90,16 @@ if(form){
   img.onerror=()=>{URL.revokeObjectURL(objectUrl);alert('مش عارف أقرأ الصورة دي');};
   img.src=objectUrl;
  };
+}
+
+// Chat page only
+const form=document.getElementById('form');
+if(form){
+ if(!token())location.href='login.html';
+ const input=document.getElementById('input'),messages=document.getElementById('messages');
+ const me=JSON.parse(localStorage.getItem('yoyo_user')||'{}');
+ let currentUser=null;
+ const person=u=>`<div class="person"><img src="${esc(u.avatar||'yoyo.png')}"><div><b>${esc(u.name||u.username)}</b><br><small dir="ltr">@yoyo_${esc(u.username)}</small> ${u.is_online?'🟢':''}</div>`;
  document.getElementById('search').oninput=async e=>{
   const q=e.target.value.trim();
   const box=document.getElementById('results');
@@ -140,7 +150,6 @@ if(form){
    await loadMessages();
   }catch(err){alert(err.message);}
  };
- loadMe().catch(err=>alert(err.message));
  loadRequests().catch(()=>{});
  loadFriends().catch(()=>{});
  setInterval(()=>{loadRequests().catch(()=>{});loadFriends().catch(()=>{});loadMessages().catch(()=>{});},3000);

@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YoYo Chat | profile</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#023b67"></head><body><div class="header"><img src="yoyo.png" alt="YoYo"><p>send it &amp; receive it !!</p><div class="anchors"><a href="index.html">home</a><a href="chat.html">chat</a><a href="profile.html">profile</a><a href="login.html" class="sign">sign in</a></div></div>
+<main class="profile-page"><section class="profile-card">
+<img id="myAvatar" class="big-avatar" src="yoyo.png" alt="profile picture">
+<h1 id="myName"></h1>
+<p id="myHandle" dir="ltr"></p>
+<div id="qr"></div>
+<p class="qr-note">خلي صاحبك يمسح الـ QR، وهيتبعتلك طلب صداقة منه</p>
+<label class="btn outline profile-btn">تغيير صورة البروفايل<input id="avatarInput" type="file" accept="image/*" hidden></label>
+<a class="btn orange profile-btn" href="chat.html">روح للشات Yo!</a>
+</section></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="script.js"></script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')</script></body></html>
