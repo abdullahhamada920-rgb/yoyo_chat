@@ -1,5 +1,5 @@
 
-const CACHE='yoyo-v1';
+const CACHE='yoyo-v2';
 const FILES=['/','/index.html','/login.html','/chat.html','/style.css','/script.js','/yoyo.png','/manifest.json'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));

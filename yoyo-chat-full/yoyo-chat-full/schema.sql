@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS users(
  id INTEGER PRIMARY KEY AUTOINCREMENT,
  username TEXT UNIQUE NOT NULL,
  name TEXT,
+ avatar TEXT,
  password_hash TEXT NOT NULL,
  salt TEXT NOT NULL,
  is_online INTEGER DEFAULT 0,
@@ -28,10 +29,6 @@ CREATE TABLE IF NOT EXISTS push_subscriptions(
  p256dh TEXT,
  auth TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(sender_id,receiver_id,id);
-
--- v2 friends system (run these on existing D1)
-ALTER TABLE users ADD COLUMN avatar TEXT;
 CREATE TABLE IF NOT EXISTS friend_requests(
  id INTEGER PRIMARY KEY AUTOINCREMENT,
  sender_id INTEGER NOT NULL,
@@ -46,3 +43,4 @@ CREATE TABLE IF NOT EXISTS friends(
  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
  PRIMARY KEY(user_id,friend_id)
 );
+CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(sender_id,receiver_id,id);

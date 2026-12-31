@@ -1,5 +1,5 @@
-
--- v2 friends system (run these on existing D1)
+-- شغل الأوامر دي مرة واحدة لو الداتا بيس موجودة أصلاً من النسخة القديمة
+-- لو أول أمر طلع duplicate column name: avatar، كمل اللي بعده عادي
 ALTER TABLE users ADD COLUMN avatar TEXT;
 CREATE TABLE IF NOT EXISTS friend_requests(
  id INTEGER PRIMARY KEY AUTOINCREMENT,

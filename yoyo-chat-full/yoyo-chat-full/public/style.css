@@ -41,7 +41,7 @@ body{background:#f8f3f3;color:#023b67}
 .send{display:flex;gap:9px;padding:12px;background:#fff}
 .send input{flex:1;padding:13px;border:none;border-radius:24px;background:#eef6f6;outline:none;font-size:16px}
 .send button{background:orangered;color:#fff;border:none;padding:0 26px;border-radius:24px;font-weight:bold;font-size:17px;cursor:pointer}
-@media(max-width:800px){.header p{display:none}.hero h1{font-size:46px}.sidebar{display:none}}
+@media(max-width:800px){.header p{display:none}.hero h1{font-size:46px}}
 
 .profile{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .profile img{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#fff}
@@ -49,3 +49,19 @@ body{background:#f8f3f3;color:#023b67}
 .person{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #eee}
 .person img{width:42px;height:42px;border-radius:50%;object-fit:cover}
 .person button{margin-right:auto;background:orangered;color:#fff;border:none;border-radius:16px;padding:7px 13px;cursor:pointer;font-weight:bold}
+
+.sidebar{overflow-y:auto}
+#friends{margin-top:0;text-align:right}
+#results,#requests{margin-top:8px}
+.person small{color:#777}
+.msg{word-break:break-word}
+@media(max-width:800px){
+  .header{height:72px;padding:8px 12px}
+  .header img{height:52px}
+  .anchors{gap:4px}
+  .anchors a{font-size:14px;padding:7px 9px}
+  .anchors .sign{padding:8px 12px}
+  .chat-wrap{height:calc(100dvh - 72px);flex-direction:column}
+  .sidebar{width:100%;max-height:46dvh;border-left:none;border-bottom:1px solid #ddd}
+  .main{min-height:0}
+}
