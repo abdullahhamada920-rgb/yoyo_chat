@@ -44,3 +44,9 @@ CREATE TABLE IF NOT EXISTS friends(
  PRIMARY KEY(user_id,friend_id)
 );
 CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(sender_id,receiver_id,id);
+
+CREATE TABLE IF NOT EXISTS app_settings(
+ k TEXT PRIMARY KEY,
+ v TEXT
+);
+

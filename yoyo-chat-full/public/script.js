@@ -17,6 +17,43 @@ async function sendRequestToUsername(username){
  await api('/api/requests',{method:'POST',body:JSON.stringify({receiver_id:user.id})});
 }
 
+function urlB64ToUint8Array(base64String){
+ const padding='='.repeat((4-base64String.length%4)%4);
+ const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+ const raw=atob(base64);
+ return Uint8Array.from(raw,ch=>ch.charCodeAt(0));
+}
+async function subscribePush(showAlert=false){
+ try{
+  if(!token())return false;
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+   if(showAlert)alert('المتصفح ده مش بيدعم الإشعارات، ثبّت YoYo على الشاشة الرئيسية وجرب تاني');
+   return false;
+  }
+  let permission=Notification.permission;
+  if(permission==='default'&&showAlert)permission=await Notification.requestPermission();
+  if(permission!=='granted'){
+   if(showAlert)alert('لازم تسمح بالإشعارات عشان توصلك الرسايل');
+   return false;
+  }
+  const registration=await navigator.serviceWorker.ready;
+  const {publicKey}=await api('/api/push/public-key');
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription){
+   subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToUint8Array(publicKey)});
+  }
+  await api('/api/push/subscribe',{method:'POST',body:JSON.stringify(subscription.toJSON())});
+  if(showAlert)alert('اتفعلت الإشعارات !!');
+  return true;
+ }catch(err){
+  if(showAlert)alert(err.message||'مش عارف أفعل الإشعارات');
+  return false;
+ }
+}
+const pushBtn=document.getElementById('pushBtn');
+if(pushBtn)pushBtn.onclick=()=>subscribePush(true);
+if(token()&&'Notification' in window&&Notification.permission==='granted')subscribePush(false);
+
 const loginForm=document.getElementById('loginForm');
 if(loginForm){
  const addUser=cleanUsername(new URLSearchParams(location.search).get('add')||'');
@@ -100,7 +137,7 @@ if(form){
  const me=JSON.parse(localStorage.getItem('yoyo_user')||'{}');
  let currentUser=null;
  let friendsCache=[];
- const person=u=>`<div class="person"><img src="${esc(u.avatar||'yoyo.png')}"><div><b>${esc(u.name||u.username)}</b><br><small dir="ltr">@yoyo_${esc(u.username)}</small> ${u.is_online?'🟢':''}</div>`;
+ const person=u=>`<div class="person"><img src="${esc(u.avatar||'yoyo.png')}"><div><b>${esc(u.name||u.username)}</b><br><small dir="ltr">@yoyo_${esc(u.username)}</small> ${u.is_online?'🟢':''}</div>${u.unread?`<span class="unread-badge">${u.unread}</span>`:''}`;
  document.getElementById('search').oninput=async e=>{
   const q=e.target.value.trim();
   const box=document.getElementById('results');
@@ -146,7 +183,7 @@ if(form){
  async function loadMessages(){
   if(!currentUser)return;
   const data=await api('/api/messages?with='+currentUser);
-  messages.innerHTML=data.messages.map(m=>`<div class="msg ${m.sender_id===me.id?'me':''}">${esc(m.text)} ${m.sender_id===me.id?'<span class="read">!!</span>':''}</div>`).join('');
+  messages.innerHTML=data.messages.map(m=>`<div class="msg ${m.sender_id===me.id?'me':''}">${esc(m.text)} ${m.sender_id===me.id?`<span class="${m.is_read?'read':'unread'}">!!</span>`:''}</div>`).join('');
   messages.scrollTop=messages.scrollHeight;
  }
  form.onsubmit=async e=>{

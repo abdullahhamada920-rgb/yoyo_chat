@@ -1,4 +1,3 @@
-# مهم: حط database_id بتاعك مكان PUT-YOUR-D1-DATABASE-ID-HERE قبل الرفع
 name = "yoyo-chat"
 main = "worker.js"
 compatibility_date = "2026-12-31"

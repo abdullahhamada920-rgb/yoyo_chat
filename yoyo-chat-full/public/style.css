@@ -97,3 +97,6 @@ body{background:#f8f3f3;color:#023b67}
   .send{padding:10px}
   .send button{padding:0 20px}
 }
+
+.unread{color:rgba(255,255,255,.45);font-weight:bold}
+.unread-badge{background:orangered;color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-weight:900;font-size:13px;padding:0 7px}
