@@ -1,0 +1,48 @@
+CREATE TABLE IF NOT EXISTS users(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ username TEXT UNIQUE NOT NULL,
+ name TEXT,
+ password_hash TEXT NOT NULL,
+ salt TEXT NOT NULL,
+ is_online INTEGER DEFAULT 0,
+ last_seen TEXT,
+ created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS sessions(
+ token TEXT PRIMARY KEY,
+ user_id INTEGER NOT NULL,
+ created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS messages(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ sender_id INTEGER NOT NULL,
+ receiver_id INTEGER NOT NULL,
+ text TEXT NOT NULL,
+ is_read INTEGER DEFAULT 0,
+ created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS push_subscriptions(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ user_id INTEGER NOT NULL,
+ endpoint TEXT UNIQUE NOT NULL,
+ p256dh TEXT,
+ auth TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(sender_id,receiver_id,id);
+
+-- v2 friends system (run these on existing D1)
+ALTER TABLE users ADD COLUMN avatar TEXT;
+CREATE TABLE IF NOT EXISTS friend_requests(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ sender_id INTEGER NOT NULL,
+ receiver_id INTEGER NOT NULL,
+ status TEXT DEFAULT 'pending',
+ created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(sender_id,receiver_id)
+);
+CREATE TABLE IF NOT EXISTS friends(
+ user_id INTEGER NOT NULL,
+ friend_id INTEGER NOT NULL,
+ created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(user_id,friend_id)
+);

@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YoYo Chat</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#023b67"></head><body><div class="header"><img src="yoyo.png" alt="YoYo"><p>send it &amp; receive it !!</p><div class="anchors"><a href="index.html">home</a><a href="index.html#about">about</a><a href="login.html" class="sign">sign in</a></div></div>
+<div class="chat-wrap"><aside class="sidebar">
+<div class="profile"><img id="myAvatar" src="yoyo.png"><div><b id="myName"></b><br><small id="myHandle"></small></div></div>
+<div id="qr"></div>
+<label class="btn outline" style="display:block;text-align:center;margin:10px 0">صورة البروفايل<input id="avatarInput" type="file" accept="image/*" hidden></label>
+<input id="search" placeholder="دور بـ @yoyo_الاسم">
+<div id="results"></div>
+<h3 style="margin:15px 0 8px">طلبات الصداقة</h3><div id="requests"></div>
+<h3 style="margin:15px 0 8px">أصدقائي</h3><div class="empty" id="friends"></div>
+</aside>
+<main class="main"><div class="messages" id="messages"></div><form class="send" id="form"><input id="input" placeholder="اكتب رسالة..." autocomplete="off"><button>Yo!</button></form></main></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="script.js"></script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')</script></body></html>
