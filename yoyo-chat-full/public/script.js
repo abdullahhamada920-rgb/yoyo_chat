@@ -99,6 +99,7 @@ if(form){
  const input=document.getElementById('input'),messages=document.getElementById('messages');
  const me=JSON.parse(localStorage.getItem('yoyo_user')||'{}');
  let currentUser=null;
+ let friendsCache=[];
  const person=u=>`<div class="person"><img src="${esc(u.avatar||'yoyo.png')}"><div><b>${esc(u.name||u.username)}</b><br><small dir="ltr">@yoyo_${esc(u.username)}</small> ${u.is_online?'🟢':''}</div>`;
  document.getElementById('search').oninput=async e=>{
   const q=e.target.value.trim();
@@ -131,9 +132,17 @@ if(form){
  };
  async function loadFriends(){
   const {friends}=await api('/api/friends');
+  friendsCache=friends;
   document.getElementById('friends').innerHTML=friends.length?friends.map(u=>person(u)+`<button onclick="openChat(${u.id})">شات</button></div>`).join(''):'لسه معندكش أصدقاء، دور على حد وضيفه';
  }
- window.openChat=async id=>{currentUser=id;await loadMessages();};
+ window.openChat=async id=>{
+  currentUser=id;
+  const friend=friendsCache.find(u=>u.id===id);
+  document.getElementById('chatWith').textContent=friend?(friend.name||friend.username):'';
+  document.body.classList.add('chat-open');
+  await loadMessages();
+ };
+ document.getElementById('backBtn').onclick=()=>document.body.classList.remove('chat-open');
  async function loadMessages(){
   if(!currentUser)return;
   const data=await api('/api/messages?with='+currentUser);

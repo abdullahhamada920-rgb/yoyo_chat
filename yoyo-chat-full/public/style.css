@@ -81,3 +81,19 @@ body{background:#f8f3f3;color:#023b67}
   .anchors .sign{padding:7px 9px}
   .sidebar{max-height:38dvh}
 }
+
+.chat-head{display:none}
+@media(max-width:800px){
+  .chat-wrap{display:block;height:calc(100dvh - 72px)}
+  .sidebar{width:100%;height:100%;max-height:none;border-left:none;border-bottom:none}
+  .main{display:none;height:100%;min-height:0}
+  body.chat-open .sidebar{display:none}
+  body.chat-open .main{display:flex}
+  .chat-head{display:flex;align-items:center;gap:10px;background:#fff;padding:10px 12px;border-bottom:1px solid #ddd}
+  .chat-head button{background:#023b67;color:#fff;border:none;border-radius:16px;padding:7px 14px;font-weight:bold;cursor:pointer}
+  .chat-head b{font-size:18px}
+  .messages{background-size:220px;padding:14px}
+  .msg{max-width:85%}
+  .send{padding:10px}
+  .send button{padding:0 20px}
+}
