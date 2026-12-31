@@ -9,5 +9,5 @@ binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "yoyo-db"
+database_name = "yoyo"
 database_id = "281c8ff8-a81c-4c6c-8d63-780445e98683"
