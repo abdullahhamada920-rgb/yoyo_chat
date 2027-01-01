@@ -16,7 +16,6 @@ async function sendRequestToUsername(username){
  if(!user)throw new Error('المستخدم اللي في الـ QR مش موجود');
  await api('/api/requests',{method:'POST',body:JSON.stringify({receiver_id:user.id})});
 }
-
 function urlB64ToUint8Array(base64String){
  const padding='='.repeat((4-base64String.length%4)%4);
  const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
@@ -53,19 +52,16 @@ async function subscribePush(showAlert=false){
 const pushBtn=document.getElementById('pushBtn');
 if(pushBtn)pushBtn.onclick=()=>subscribePush(true);
 if(token()&&'Notification' in window&&Notification.permission==='granted')subscribePush(false);
-
 const loginForm=document.getElementById('loginForm');
 if(loginForm){
  const addUser=cleanUsername(new URLSearchParams(location.search).get('add')||'');
  const addNote=document.getElementById('addNote');
  if(addUser&&addNote)addNote.textContent='بعد ما تدخل هنبعت طلب صداقة لـ @yoyo_'+addUser;
  if(addUser&&token()){
-  sendRequestToUsername(addUser)
-   .then(()=>{alert('اتبعت طلب الصداقة !!');location.href='chat.html';})
-   .catch(err=>{
-    if(err.message==='سجل دخول الأول'){localStorage.removeItem('yoyo_token');localStorage.removeItem('yoyo_user');}
-    else{alert(err.message);location.href='chat.html';}
-   });
+  sendRequestToUsername(addUser).then(()=>{alert('اتبعت طلب الصداقة !!');location.href='chat.html';}).catch(err=>{
+   if(err.message==='سجل دخول الأول'){localStorage.removeItem('yoyo_token');localStorage.removeItem('yoyo_user');}
+   else{alert(err.message);location.href='chat.html';}
+  });
  }
  loginForm.onsubmit=async e=>{
   e.preventDefault();
@@ -88,8 +84,6 @@ if(loginForm){
   }catch(err){alert(err.message);}
  };
 }
-
-// Profile page only
 async function loadMe(){
  const {user}=await api('/api/me');
  document.getElementById('myName').textContent=user.name||user.username;
@@ -128,8 +122,6 @@ if(avatarInput){
   img.src=objectUrl;
  };
 }
-
-// Chat page only
 const form=document.getElementById('form');
 if(form){
  if(!token())location.href='login.html';
@@ -139,6 +131,8 @@ if(form){
  let friendsCache=[];
  let lastMessageId=0;
  let loadingMessages=false;
+ let socket=null;
+ let renderedIds=new Set();
  const person=u=>`<div class="person"><img src="${esc(u.avatar||'yoyo.png')}"><div><b>${esc(u.name||u.username)}</b><br><small dir="ltr">@yoyo_${esc(u.username)}</small> ${u.is_online?'🟢':''}</div>${u.unread?`<span class="unread-badge">${u.unread}</span>`:''}`;
  document.getElementById('search').oninput=async e=>{
   const q=e.target.value.trim();
@@ -174,26 +168,56 @@ if(form){
   friendsCache=friends;
   document.getElementById('friends').innerHTML=friends.length?friends.map(u=>person(u)+`<button onclick="openChat(${u.id})">شات</button></div>`).join(''):'لسه معندكش أصدقاء، دور على حد وضيفه';
  }
+ function appendMessage(m){
+  if(renderedIds.has(m.id))return;
+  renderedIds.add(m.id);
+  if(m.id>lastMessageId)lastMessageId=m.id;
+  messages.insertAdjacentHTML('beforeend',`<div class="msg ${m.sender_id===me.id?'me':''}">${esc(m.text)} ${m.sender_id===me.id?`<span class="${m.is_read?'read':'unread'}">!!</span>`:''}</div>`);
+  messages.scrollTop=messages.scrollHeight;
+ }
+ function connectSocket(){
+  if(socket){try{socket.close();}catch(e){} socket=null;}
+  if(!currentUser)return;
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  const ws=new WebSocket(proto+'//'+location.host+'/api/ws?with='+currentUser+'&token='+encodeURIComponent(token()));
+  socket=ws;
+  ws.onmessage=e=>{
+   try{
+    const data=JSON.parse(e.data);
+    if(data.type==='message'&&data.message&&(data.message.sender_id===currentUser||data.message.receiver_id===currentUser)){
+     appendMessage(data.message);
+    }
+   }catch(err){}
+  };
+  ws.onclose=()=>{
+   if(socket===ws)socket=null;
+   if(currentUser){
+    setTimeout(()=>{if(currentUser){loadMessages().catch(()=>{});connectSocket();}},3000);
+   }
+  };
+ }
  window.openChat=async id=>{
   currentUser=id;
   lastMessageId=0;
+  renderedIds=new Set();
   messages.innerHTML='';
   const friend=friendsCache.find(u=>u.id===id);
   document.getElementById('chatWith').textContent=friend?(friend.name||friend.username):'';
   document.body.classList.add('chat-open');
   await loadMessages();
+  connectSocket();
  };
- document.getElementById('backBtn').onclick=()=>document.body.classList.remove('chat-open');
+ document.getElementById('backBtn').onclick=()=>{
+  document.body.classList.remove('chat-open');
+  currentUser=null;
+  if(socket){try{socket.close();}catch(e){} socket=null;}
+ };
  async function loadMessages(){
   if(!currentUser||loadingMessages)return;
   loadingMessages=true;
   try{
    const data=await api('/api/messages?with='+currentUser+'&after='+lastMessageId);
-   if(data.messages.length){
-    messages.insertAdjacentHTML('beforeend',data.messages.map(m=>`<div class="msg ${m.sender_id===me.id?'me':''}">${esc(m.text)} ${m.sender_id===me.id?`<span class="${m.is_read?'read':'unread'}">!!</span>`:''}</div>`).join(''));
-    lastMessageId=data.messages[data.messages.length-1].id;
-    messages.scrollTop=messages.scrollHeight;
-   }
+   data.messages.forEach(appendMessage);
   }finally{
    loadingMessages=false;
   }
@@ -210,6 +234,6 @@ if(form){
  };
  loadRequests().catch(()=>{});
  loadFriends().catch(()=>{});
- setInterval(()=>{loadMessages().catch(()=>{});},3000);
+ setInterval(()=>{loadMessages().catch(()=>{});},30000);
  setInterval(()=>{loadRequests().catch(()=>{});loadFriends().catch(()=>{});},15000);
 }

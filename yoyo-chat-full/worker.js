@@ -15,7 +15,6 @@ async function auth(req,env){
 async function areFriends(env,userId,friendId){
  return await env.DB.prepare('SELECT 1 AS ok FROM friends WHERE user_id=? AND friend_id=?').bind(userId,friendId).first();
 }
-
 function b64url(bytes){
  const arr=new Uint8Array(bytes);
  let bin='';
@@ -53,11 +52,7 @@ async function getVapidKeys(env){
 async function vapidAuthorization(env,endpoint,subject){
  const keys=await getVapidKeys(env);
  const header=b64url(new TextEncoder().encode(JSON.stringify({typ:'JWT',alg:'ES256'})));
- const payload=b64url(new TextEncoder().encode(JSON.stringify({
-  aud:new URL(endpoint).origin,
-  exp:Math.floor(Date.now()/1000)+12*60*60,
-  sub:subject
- })));
+ const payload=b64url(new TextEncoder().encode(JSON.stringify({aud:new URL(endpoint).origin,exp:Math.floor(Date.now()/1000)+12*60*60,sub:subject})));
  const signingInput=header+'.'+payload;
  const privateKey=await crypto.subtle.importKey('jwk',keys.privateJwk,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
  const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},privateKey,new TextEncoder().encode(signingInput));
@@ -86,24 +81,13 @@ async function sendPush(env,userId,payload,subject){
  for(const sub of results){
   try{
    const body=await encryptPush(sub,JSON.stringify(payload));
-   const res=await fetch(sub.endpoint,{
-    method:'POST',
-    headers:{
-     'Authorization':await vapidAuthorization(env,sub.endpoint,subject),
-     'Content-Encoding':'aes128gcm',
-     'Content-Type':'application/octet-stream',
-     'TTL':'86400',
-     'Urgency':'normal'
-    },
-    body
-   });
+   const res=await fetch(sub.endpoint,{method:'POST',headers:{'Authorization':await vapidAuthorization(env,sub.endpoint,subject),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream','TTL':'86400','Urgency':'normal'},body});
    if(res.status===404||res.status===410){
     await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(sub.endpoint).run();
    }
   }catch(e){}
  }
 }
-
 export default{
  async fetch(req,env,ctx){
   const url=new URL(req.url),path=url.pathname;
@@ -146,7 +130,7 @@ export default{
    }
    if(path==='/api/avatar'&&req.method==='POST'){
     const {avatar}=await req.json();
-    if(avatar&&!String(avatar).startsWith('data:[STRIPPED] json({error:'دي مش صورة'},400);
+    if(avatar&&!String(avatar).startsWith('data:image/'))return json({error:'دي مش صورة'},400);
     if(avatar&&avatar.length>300000)return json({error:'الصورة كبيرة أوي'},413);
     await env.DB.prepare('UPDATE users SET avatar=? WHERE id=?').bind(avatar||null,me.id).run();
     return json({ok:true});
@@ -246,19 +230,14 @@ export default{
   return env.ASSETS.fetch(req);
  }
 };
-
 export class ChatRoom{
- constructor(state,env){
-  this.state=state;
- }
+ constructor(state,env){this.state=state;}
  async fetch(req){
   const url=new URL(req.url);
   if(url.pathname==='/broadcast'&&req.method==='POST'){
    const message=await req.json();
    const data=JSON.stringify({type:'message',message});
-   for(const ws of this.state.getWebSockets()){
-    try{ws.send(data);}catch(e){}
-   }
+   for(const ws of this.state.getWebSockets()){try{ws.send(data);}catch(e){}}
    return new Response('ok');
   }
   if(req.headers.get('Upgrade')!=='websocket')return new Response('Expected websocket',{status:426});
@@ -268,10 +247,6 @@ export class ChatRoom{
   return new Response(null,{status:101,webSocket:client});
  }
  async webSocketMessage(ws,message){}
- async webSocketClose(ws){
-  try{ws.close();}catch(e){}
- }
- async webSocketError(ws){
-  try{ws.close();}catch(e){}
- }
+ async webSocketClose(ws){try{ws.close();}catch(e){}}
+ async webSocketError(ws){try{ws.close();}catch(e){}}
 }
