@@ -204,9 +204,16 @@ export default{
    }
    if(path==='/api/messages'&&req.method==='GET'){
     const other=Number(url.searchParams.get('with'));
+    const after=Number(url.searchParams.get('after')||0);
     if(!other||!(await areFriends(env,me.id,other)))return json({error:'لازم تبقوا أصدقاء الأول'},403);
-    const {results}=await env.DB.prepare('SELECT * FROM messages WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?) ORDER BY id').bind(me.id,other,other,me.id).all();
-    await env.DB.prepare('UPDATE messages SET is_read=1 WHERE sender_id=? AND receiver_id=?').bind(other,me.id).run();
+    let results;
+    if(after>0){
+     ({results}=await env.DB.prepare('SELECT * FROM messages WHERE id>? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) ORDER BY id LIMIT 100').bind(after,me.id,other,other,me.id).all());
+    }else{
+     ({results}=await env.DB.prepare('SELECT * FROM messages WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?) ORDER BY id DESC LIMIT 100').bind(me.id,other,other,me.id).all());
+     results.reverse();
+    }
+    await env.DB.prepare('UPDATE messages SET is_read=1 WHERE sender_id=? AND receiver_id=? AND is_read=0').bind(other,me.id).run();
     return json({messages:results});
    }
    if(path==='/api/messages'&&req.method==='POST'){

@@ -137,6 +137,8 @@ if(form){
  const me=JSON.parse(localStorage.getItem('yoyo_user')||'{}');
  let currentUser=null;
  let friendsCache=[];
+ let lastMessageId=0;
+ let loadingMessages=false;
  const person=u=>`<div class="person"><img src="${esc(u.avatar||'yoyo.png')}"><div><b>${esc(u.name||u.username)}</b><br><small dir="ltr">@yoyo_${esc(u.username)}</small> ${u.is_online?'🟢':''}</div>${u.unread?`<span class="unread-badge">${u.unread}</span>`:''}`;
  document.getElementById('search').oninput=async e=>{
   const q=e.target.value.trim();
@@ -174,6 +176,8 @@ if(form){
  }
  window.openChat=async id=>{
   currentUser=id;
+  lastMessageId=0;
+  messages.innerHTML='';
   const friend=friendsCache.find(u=>u.id===id);
   document.getElementById('chatWith').textContent=friend?(friend.name||friend.username):'';
   document.body.classList.add('chat-open');
@@ -181,10 +185,18 @@ if(form){
  };
  document.getElementById('backBtn').onclick=()=>document.body.classList.remove('chat-open');
  async function loadMessages(){
-  if(!currentUser)return;
-  const data=await api('/api/messages?with='+currentUser);
-  messages.innerHTML=data.messages.map(m=>`<div class="msg ${m.sender_id===me.id?'me':''}">${esc(m.text)} ${m.sender_id===me.id?`<span class="${m.is_read?'read':'unread'}">!!</span>`:''}</div>`).join('');
-  messages.scrollTop=messages.scrollHeight;
+  if(!currentUser||loadingMessages)return;
+  loadingMessages=true;
+  try{
+   const data=await api('/api/messages?with='+currentUser+'&after='+lastMessageId);
+   if(data.messages.length){
+    messages.insertAdjacentHTML('beforeend',data.messages.map(m=>`<div class="msg ${m.sender_id===me.id?'me':''}">${esc(m.text)} ${m.sender_id===me.id?`<span class="${m.is_read?'read':'unread'}">!!</span>`:''}</div>`).join(''));
+    lastMessageId=data.messages[data.messages.length-1].id;
+    messages.scrollTop=messages.scrollHeight;
+   }
+  }finally{
+   loadingMessages=false;
+  }
  }
  form.onsubmit=async e=>{
   e.preventDefault();
@@ -198,5 +210,6 @@ if(form){
  };
  loadRequests().catch(()=>{});
  loadFriends().catch(()=>{});
- setInterval(()=>{loadRequests().catch(()=>{});loadFriends().catch(()=>{});loadMessages().catch(()=>{});},3000);
+ setInterval(()=>{loadMessages().catch(()=>{});},3000);
+ setInterval(()=>{loadRequests().catch(()=>{});loadFriends().catch(()=>{});},15000);
 }
