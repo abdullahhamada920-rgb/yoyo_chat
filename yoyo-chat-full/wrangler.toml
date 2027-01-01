@@ -10,3 +10,11 @@ binding = "ASSETS"
 binding = "DB"
 database_name = "yoyo"
 database_id = "281c8ff8-a81c-4c6c-8d63-780445e98683"
+
+[[durable_objects.bindings]]
+name = "CHAT_ROOM"
+class_name = "ChatRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatRoom"]

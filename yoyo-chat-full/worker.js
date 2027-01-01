@@ -8,7 +8,7 @@ function cleanUsername(value){
  return String(value||'').trim().toLowerCase().replace(/^@?yoyo_/,'').replace(/\s+/g,'_');
 }
 async function auth(req,env){
- const token=(req.headers.get('Authorization')||'').replace('Bearer ','');
+ const token=(req.headers.get('Authorization')||'').replace('Bearer ','')||new URL(req.url).searchParams.get('token')||'';
  if(!token)return null;
  return await env.DB.prepare('SELECT users.id,users.username,users.name,sessions.token FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token=?').bind(token).first();
 }
@@ -133,13 +133,20 @@ export default{
    }
    const me=await auth(req,env);
    if(!me)return json({error:'سجل دخول الأول'},401);
+   if(path==='/api/ws'){
+    const other=Number(url.searchParams.get('with'));
+    if(!other||!(await areFriends(env,me.id,other)))return json({error:'لازم تبقوا أصدقاء الأول'},403);
+    if(req.headers.get('Upgrade')!=='websocket')return new Response('Expected websocket',{status:426});
+    const roomId=env.CHAT_ROOM.idFromName(Math.min(me.id,other)+'_'+Math.max(me.id,other));
+    return env.CHAT_ROOM.get(roomId).fetch(req);
+   }
    if(path==='/api/me'){
     const user=await env.DB.prepare('SELECT id,username,name,avatar,is_online FROM users WHERE id=?').bind(me.id).first();
     return json({user:{...user,handle:'@yoyo_'+user.username}});
    }
    if(path==='/api/avatar'&&req.method==='POST'){
     const {avatar}=await req.json();
-    if(avatar&&!String(avatar).startsWith('data:image/'))return json({error:'دي مش صورة'},400);
+    if(avatar&&!String(avatar).startsWith('data:[STRIPPED] json({error:'دي مش صورة'},400);
     if(avatar&&avatar.length>300000)return json({error:'الصورة كبيرة أوي'},413);
     await env.DB.prepare('UPDATE users SET avatar=? WHERE id=?').bind(avatar||null,me.id).run();
     return json({ok:true});
@@ -222,8 +229,11 @@ export default{
     if(!receiverId||!text?.trim())return json({error:'الرسالة فاضية'},400);
     if(!(await areFriends(env,me.id,receiverId)))return json({error:'لازم تبقوا أصدقاء الأول'},403);
     const r=await env.DB.prepare('INSERT INTO messages(sender_id,receiver_id,text) VALUES(?,?,?)').bind(me.id,receiverId,text.trim()).run();
+    const message={id:r.meta.last_row_id,sender_id:me.id,receiver_id:receiverId,text:text.trim(),is_read:0};
+    const roomId=env.CHAT_ROOM.idFromName(Math.min(me.id,receiverId)+'_'+Math.max(me.id,receiverId));
+    const broadcastPromise=env.CHAT_ROOM.get(roomId).fetch('https://chat/broadcast',{method:'POST',body:JSON.stringify(message)}).catch(()=>{});
     const pushPromise=sendPush(env,receiverId,{title:me.name||me.username,body:text.trim(),url:'/chat.html'},url.origin);
-    if(ctx&&ctx.waitUntil)ctx.waitUntil(pushPromise);else await pushPromise;
+    if(ctx&&ctx.waitUntil)ctx.waitUntil(Promise.all([pushPromise,broadcastPromise]));else await Promise.all([pushPromise,broadcastPromise]);
     return json({ok:true,id:r.meta.last_row_id});
    }
    if(path==='/api/logout'&&req.method==='POST'){
@@ -236,3 +246,32 @@ export default{
   return env.ASSETS.fetch(req);
  }
 };
+
+export class ChatRoom{
+ constructor(state,env){
+  this.state=state;
+ }
+ async fetch(req){
+  const url=new URL(req.url);
+  if(url.pathname==='/broadcast'&&req.method==='POST'){
+   const message=await req.json();
+   const data=JSON.stringify({type:'message',message});
+   for(const ws of this.state.getWebSockets()){
+    try{ws.send(data);}catch(e){}
+   }
+   return new Response('ok');
+  }
+  if(req.headers.get('Upgrade')!=='websocket')return new Response('Expected websocket',{status:426});
+  const pair=new WebSocketPair();
+  const client=pair[0],server=pair[1];
+  this.state.acceptWebSocket(server);
+  return new Response(null,{status:101,webSocket:client});
+ }
+ async webSocketMessage(ws,message){}
+ async webSocketClose(ws){
+  try{ws.close();}catch(e){}
+ }
+ async webSocketError(ws){
+  try{ws.close();}catch(e){}
+ }
+}
